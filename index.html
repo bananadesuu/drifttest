@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <title>ドリフトレーサー（ボタン操作付き）</title>
+  <style>
+    body { margin: 0; background: #222; }
+    canvas { display: block; margin: auto; background: #333; }
+    .controls {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      align-items: center;
+    }
+    .btn {
+      width: 60px;
+      height: 60px;
+      border-radius: 50%;
+      background: #555;
+      color: white;
+      font-size: 24px;
+      border: none;
+      user-select: none;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+    }
+    .btn:active {
+      background: #999;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gameCanvas" width="800" height="600"></canvas>
+
+  <!-- 操作ボタン -->
+  <div class="controls">
+    <button class="btn" id="left">←</button>
+    <button class="btn" id="up">↑</button>
+    <button class="btn" id="down">↓</button>
+    <button class="btn" id="right">→</button>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    let car = {
+      x: 400,
+      y: 300,
+      angle: 0,
+      speed: 0,
+      vx: 0,
+      vy: 0
+    };
+
+    let keys = {};
+
+    // キーボード操作
+    window.addEventListener("keydown", e => keys[e.key] = true);
+    window.addEventListener("keyup", e => keys[e.key] = false);
+
+    // タッチ操作
+    function setButton(id, key) {
+      const btn = document.getElementById(id);
+      btn.addEventListener("touchstart", e => { e.preventDefault(); keys[key] = true; });
+      btn.addEventListener("touchend", e => { e.preventDefault(); keys[key] = false; });
+      btn.addEventListener("mousedown", () => keys[key] = true);
+      btn.addEventListener("mouseup", () => keys[key] = false);
+      btn.addEventListener("mouseleave", () => keys[key] = false);
+    }
+    setButton("left", "ArrowLeft");
+    setButton("right", "ArrowRight");
+    setButton("up", "ArrowUp");
+    setButton("down", "ArrowDown");
+
+    function update() {
+      // 操作
+      if (keys.ArrowLeft) car.angle -= 0.04;
+      if (keys.ArrowRight) car.angle += 0.04;
+      if (keys.ArrowUp) car.speed += 0.1;
+      if (keys.ArrowDown) car.speed -= 0.1;
+
+      // 摩擦（超ツルツル）
+      car.speed *= 0.995;
+
+      // 進行方向
+      let forwardX = Math.cos(car.angle);
+      let forwardY = Math.sin(car.angle);
+
+      // 推進力
+      car.vx += forwardX * car.speed * 0.05;
+      car.vy += forwardY * car.speed * 0.05;
+
+      // 横滑り感
+      car.vx *= 0.99;
+      car.vy *= 0.99;
+
+      // 位置更新
+      car.x += car.vx;
+      car.y += car.vy;
+
+      // 壁反射
+      if (car.x < 20 || car.x > canvas.width - 20) {
+        car.vx *= -0.8;
+        car.x = Math.max(20, Math.min(car.x, canvas.width - 20));
+      }
+      if (car.y < 20 || car.y > canvas.height - 20) {
+        car.vy *= -0.8;
+        car.y = Math.max(20, Math.min(car.y, canvas.height - 20));
+      }
+    }
+
+    function draw() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      // コース
+      ctx.strokeStyle = "white";
+      ctx.lineWidth = 5;
+      ctx.strokeRect(50, 50, 700, 500);
+
+      // 車
+      ctx.save();
+      ctx.translate(car.x, car.y);
+      ctx.rotate(car.angle);
+      ctx.fillStyle = "red";
+      ctx.fillRect(-15, -10, 30, 20);
+      ctx.restore();
+    }
+
+    function loop() {
+      update();
+      draw();
+      requestAnimationFrame(loop);
+    }
+    loop();
+  </script>
+</body>
+</html>
